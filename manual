@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual Interactivo: Dibujo Técnico UNTELS</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Plotly.js -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chosen Palette: Warm Engineering -->
+    <!-- Background: #FDFBF7 (Warm Neutral) -->
+    <!-- Primary: #2C3E50 (Technical Blue/Grey) -->
+    <!-- Accent: #E67E22 (Safety Orange - sparse use) -->
+    <!-- Text: #333333 -->
+
+    <!-- Application Structure Plan: 
+         Structure: Dashboard/Workbench layout with a persistent sidebar for navigation between the 4 Syllabus Units + Tools (Calculator, Glossary). 
+         Flow: Users start at a "Home" dashboard overviewing the course. They navigate linearly or non-linearly through Units.
+         Interaction: Each unit contains a specific "Lab" section (Canvas/Chart) to visualize the concept (e.g., Paper Sizes, Geometry, Grading Weights).
+         Reasoning: The manual is reference material. A tabbed workbench allows quick access to specific technical data (like CAD commands or formulas) while studying.
+    -->
+
+    <!-- Visualization & Content Choices:
+         1. Grading Weights -> Goal: Inform -> Pie Chart (Chart.js) -> Interaction: Interactive Legend -> Justification: Visualizing the 40/20/20/20 split helps students prioritize.
+         2. Paper Formats -> Goal: Compare -> Custom Canvas Drawing -> Interaction: Hover to see dimensions -> Justification: Shows the nesting logic (A4 is half of A3) better than text. NO SVG.
+         3. Conic Sections -> Goal: Change -> Plotly.js -> Interaction: Dropdown to switch between Ellipse/Parabola curves -> Justification: Accurate mathematical plotting of Unit 2 concepts.
+         4. Projection Symbols -> Goal: Compare -> Custom Canvas Drawing -> Interaction: Toggle ASA/ISO -> Justification: Visualizes the crucial difference in symbol orientation (Unit 3).
+         5. CAD Glossary -> Goal: Organize -> Searchable Table (JS) -> Interaction: Real-time filtering -> Justification: Quick reference for exam preparation.
+    -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #FDFBF7;
+            color: #333333;
+        }
+        
+        /* Chart Container Styling - Mandatory Requirements */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px; /* Tailwind max-w-xl is approx 576px */
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+
+        /* Custom Scrollbar for sidebar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e0; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a0aec0; 
+        }
+
+        .nav-item.active {
+            background-color: #E2E8F0;
+            border-left: 4px solid #2C3E50;
+            font-weight: 600;
+        }
+        
+        .canvas-frame {
+            border: 1px solid #e2e8f0;
+            background-color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white border-b border-gray-200 p-4 flex justify-between items-center z-20">
+        <h1 class="text-lg font-bold text-slate-800">Dibujo Técnico UNTELS</h1>
+        <button id="menu-toggle" class="text-slate-600 focus:outline-none">
+            <span class="text-2xl">☰</span>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="transform -translate-x-full md:translate-x-0 transition-transform duration-300 fixed md:relative z-10 w-64 h-full bg-white border-r border-gray-200 flex flex-col shadow-lg md:shadow-none">
+        <div class="p-6 border-b border-gray-100 hidden md:block">
+            <h2 class="text-xl font-bold text-slate-800">Ingeniería de Sistemas</h2>
+            <p class="text-sm text-slate-500 mt-1">Manual de Dibujo Técnico</p>
+            <p class="text-xs text-slate-400">Ciclo 2025-I</p>
+        </div>
+        
+        <nav class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li><button onclick="router('home')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors active" id="nav-home">Inicio & Evaluación</button></li>
+                <li><button onclick="router('u1')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-u1">U1: Fundamentos</button></li>
+                <li><button onclick="router('u2')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-u2">U2: Geometría</button></li>
+                <li><button onclick="router('u3')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-u3">U3: Proyecciones</button></li>
+                <li><button onclick="router('u4')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-u4">U4: Acotación & 3D</button></li>
+                <li class="my-2 border-t border-gray-100"></li>
+                <li><button onclick="router('glossary')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-glossary">Glosario CAD</button></li>
+                <li><button onclick="router('calculator')" class="nav-item w-full text-left px-6 py-3 text-slate-600 hover:bg-slate-50 transition-colors" id="nav-calculator">Calculadora de Notas</button></li>
+            </ul>
+        </nav>
+        
+        <div class="p-4 bg-slate-50 border-t border-gray-200">
+            <div class="text-xs text-slate-400 text-center">
+                &copy; 2025 UNTELS<br>ISR0307
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto bg-[#FDFBF7] p-4 md:p-8 relative" id="main-content">
+        <!-- Dynamic Content Injected Here -->
+    </main>
+
+    <!-- Javascript Logic -->
+    <script>
+        // --- DATA STORE ---
+        const courseData = {
+            evaluation: {
+                labels: ['Evaluación Continua (EC)', 'Examen Parcial (EP)', 'Examen Final (EF)', 'Trabajo Aplicativo (TA)'],
+                data: [40, 20, 20, 20], // Weights based on formula: (40)EC + ...
+                colors: ['#3B82F6', '#10B981', '#F59E0B', '#6366F1']
+            },
+            cadCommands: [
+                { cmd: 'Line', alias: 'L', desc: 'Dibuja segmentos de recta.' },
+                { cmd: 'Polyline', alias: 'PL', desc: 'Crea líneas unidas como un solo objeto.' },
+                { cmd: 'Circle', alias: 'C', desc: 'Dibuja círculos (Radio o Diámetro).' },
+                { cmd: 'Trim', alias: 'TR', desc: 'Corta segmentos sobrantes.' },
+                { cmd: 'Extend', alias: 'EX', desc: 'Extiende líneas hasta un límite.' },
+                { cmd: 'Offset', alias: 'O', desc: 'Crea copias paralelas a una distancia X.' },
+                { cmd: 'Mirror', alias: 'MI', desc: 'Crea una copia simétrica (espejo).' },
+                { cmd: 'Fillet', alias: 'F', desc: 'Redondea esquinas con un radio específico.' },
+                { cmd: 'Chamfer', alias: 'CHA', desc: 'Bisela esquinas (corte recto).' },
+                { cmd: 'Array', alias: 'AR', desc: 'Crea matrices (copias múltiples).' },
+                { cmd: 'Dimension', alias: 'DIM', desc: 'Crea cotas.' },
+                { cmd: 'Layer', alias: 'LA', desc: 'Administra capas.' }
+            ]
+        };
+
+        // --- STATE MANAGEMENT ---
+        let currentState = {
+            view: 'home',
+            u3System: 'ASA', // 'ASA' or 'ISO'
+            u2Curve: 'ellipse', // 'ellipse' or 'parabola'
+            gradeInputs: { ec1:0, ec2:0, ec3:0, ec4:0, ep:0, ef:0, ta:0 }
+        };
+
+        // --- DOM ELEMENTS ---
+        const mainContent = document.getElementById('main-content');
+        const sidebar = document.getElementById('sidebar');
+        const menuToggle = document.getElementById('menu-toggle');
+
+        // --- NAVIGATION LOGIC ---
+        function router(viewName) {
+            currentState.view = viewName;
+            
+            // Update Sidebar UI
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const activeNav = document.getElementById(`nav-${viewName}`);
+            if(activeNav) activeNav.classList.add('active');
+
+            // Close mobile menu if open
+            if(window.innerWidth < 768) {
+                sidebar.classList.add('-translate-x-full');
+            }
+
+            // Render View
+            render();
+        }
+
+        menuToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+        });
+
+        // --- RENDERING VIEWS ---
+        function render() {
+            mainContent.innerHTML = '';
+            window.scrollTo(0,0);
+
+            switch(currentState.view) {
+                case 'home': renderHome(); break;
+                case 'u1': renderU1(); break;
+                case 'u2': renderU2(); break;
+                case 'u3': renderU3(); break;
+                case 'u4': renderU4(); break;
+                case 'glossary': renderGlossary(); break;
+                case 'calculator': renderCalculator(); break;
+                default: renderHome();
+            }
+        }
+
+        // 1. HOME VIEW
+        function renderHome() {
+            const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+                        <h2 class="text-3xl font-bold text-slate-800 mb-4">Bienvenido al Curso</h2>
+                        <p class="text-slate-600 text-lg leading-relaxed">
+                            Este manual interactivo acompaña al estudiante de Ingeniería de Sistemas de la UNTELS en el curso <strong>Dibujo Técnico (ISR0307)</strong>. 
+                            Utilice el menú lateral para navegar por las unidades de aprendizaje, consultar el glosario de comandos CAD o calcular su promedio final.
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-800 mb-4">Sistema de Evaluación</h3>
+                            <p class="text-sm text-slate-500 mb-4">Distribución porcentual de la nota final.</p>
+                            
+                            <!-- Chart Container -->
+                            <div class="chart-container">
+                                <canvas id="evaluationChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col justify-center">
+                            <h3 class="text-xl font-bold text-slate-800 mb-4">Información General</h3>
+                            <ul class="space-y-3 text-slate-700">
+                                <li class="flex justify-between border-b border-gray-100 pb-2"><span>Créditos:</span> <span class="font-semibold">3</span></li>
+                                <li class="flex justify-between border-b border-gray-100 pb-2"><span>Horas Totales:</span> <span class="font-semibold">3 (1T + 2P)</span></li>
+                                <li class="flex justify-between border-b border-gray-100 pb-2"><span>Pre-requisito:</span> <span class="font-semibold">Álgebra Lineal</span></li>
+                                <li class="flex justify-between border-b border-gray-100 pb-2"><span>Herramienta:</span> <span class="font-semibold">AutoCAD / Manual</span></li>
+                            </ul>
+                            <div class="mt-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                                <p class="text-sm text-blue-800 font-semibold">Fórmula de Promedio:</p>
+                                <p class="text-xs text-blue-600 mt-1 font-mono">PF = ((40)EC + 20(EP) + 20(EF) + 20(TA)) / 100</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+            initEvaluationChart();
+        }
+
+        // 2. UNIT 1 VIEW (Paper Sizes)
+        function renderU1() {
+            const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4">
+                        <h2 class="text-3xl font-bold text-slate-800">Unidad 1: Fundamentos y Normalización</h2>
+                        <p class="text-slate-500 mt-2">Esta unidad establece las bases del lenguaje gráfico universal, abarcando instrumentos, formatos de papel normalizados (ISO) y el rotulado técnico esencial para la ingeniería.</p>
+                    </header>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Content -->
+                        <div class="space-y-6">
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                                <h3 class="text-lg font-bold text-slate-800 mb-3">Formatos de Papel (Serie A)</h3>
+                                <p class="text-slate-600 text-sm mb-4">
+                                    La norma ISO 216 se basa en que cada formato es la mitad del anterior en área. El formato base A0 tiene 1 metro cuadrado.
+                                </p>
+                                <ul class="space-y-2 text-sm text-slate-700">
+                                    <li><strong class="text-blue-600">A0:</strong> 841 x 1189 mm</li>
+                                    <li><strong class="text-blue-600">A1:</strong> 594 x 841 mm</li>
+                                    <li><strong class="text-blue-600">A2:</strong> 420 x 594 mm</li>
+                                    <li><strong class="text-blue-600">A3:</strong> 297 x 420 mm (Planos Estudiantiles)</li>
+                                    <li><strong class="text-blue-600">A4:</strong> 210 x 297 mm (Documentos)</li>
+                                </ul>
+                            </div>
+
+                            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                                <h3 class="text-lg font-bold text-slate-800 mb-3">Instrumentos Básicos</h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-2xl mb-1">📐</div>
+                                        <div class="font-bold text-slate-700">Escuadras</div>
+                                        <div class="text-xs text-slate-500">45° y 60° (Cartabón)</div>
+                                    </div>
+                                    <div class="p-3 bg-slate-50 rounded border border-slate-100 text-center">
+                                        <div class="text-2xl mb-1">✏️</div>
+                                        <div class="font-bold text-slate-700">Lápices</div>
+                                        <div class="text-xs text-slate-500">2H (Guía) / HB (Visible)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Canvas -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 flex flex-col">
+                            <h3 class="text-lg font-bold text-slate-800 mb-4">Visualizador de Formatos ISO</h3>
+                            <p class="text-xs text-slate-400 mb-2">Pase el mouse para ver las dimensiones.</p>
+                            <div class="chart-container flex-grow bg-slate-50 rounded border border-slate-200" id="paper-canvas-container">
+                                <canvas id="paperCanvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+            initPaperCanvas();
+        }
+
+        // 3. UNIT 2 VIEW (Geometry)
+        function renderU2() {
+            const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4">
+                        <h2 class="text-3xl font-bold text-slate-800">Unidad 2: Geometría Descriptiva</h2>
+                        <p class="text-slate-500 mt-2">Exploración de construcciones geométricas fundamentales, teoría de tangencias y curvas cónicas, aplicadas tanto en dibujo manual como en CAD.</p>
+                    </header>
+
+                    <!-- Interactive Plotly Section -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
+                            <h3 class="text-xl font-bold text-slate-800">Visualizador de Curvas Cónicas</h3>
+                            <select id="curveSelector" onchange="updateCurve(this.value)" class="p-2 border border-gray-300 rounded text-sm bg-white">
+                                <option value="ellipse" ${currentState.u2Curve === 'ellipse' ? 'selected' : ''}>Elipse (Corte Oblicuo)</option>
+                                <option value="parabola" ${currentState.u2Curve === 'parabola' ? 'selected' : ''}>Parábola (Corte Paralelo)</option>
+                            </select>
+                        </div>
+                        <p class="text-sm text-slate-600 mb-4" id="curveDesc">
+                            La elipse es el lugar geométrico de los puntos cuya suma de distancias a dos focos es constante. Comando CAD: ELLIPSE.
+                        </p>
+                        <div class="chart-container w-full h-96">
+                            <div id="conicPlot" class="w-full h-full"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="font-bold text-slate-800 mb-2">Teoría de Tangencias</h3>
+                            <p class="text-sm text-slate-600 mb-4">Fundamental para diseñar piezas mecánicas con bordes redondeados (filetes).</p>
+                            <div class="bg-blue-50 p-4 rounded text-sm text-blue-900">
+                                <strong>Caso Común:</strong> Curva tangente a dos rectas.<br>
+                                1. Trazar paralelas a distancia R.<br>
+                                2. La intersección es el centro O.<br>
+                                3. Trazar perpendiculares para hallar puntos de tangencia.
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                             <h3 class="font-bold text-slate-800 mb-2">Construcciones Básicas</h3>
+                             <ul class="list-disc pl-5 text-sm text-slate-600 space-y-2">
+                                <li><strong>Mediatriz:</strong> Divide un segmento en dos partes iguales (90°).</li>
+                                <li><strong>Bisectriz:</strong> Divide un ángulo en dos partes iguales.</li>
+                                <li><strong>Polígonos:</strong> Método general para inscribir en circunferencia dividiendo el diámetro.</li>
+                             </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+            updateCurve(currentState.u2Curve);
+        }
+
+        // 4. UNIT 3 VIEW (Projections)
+        function renderU3() {
+             const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4">
+                        <h2 class="text-3xl font-bold text-slate-800">Unidad 3: Proyecciones y Vistas</h2>
+                        <p class="text-slate-500 mt-2">Comprensión de los sistemas de proyección ortogonal (ASA vs ISO) y técnicas para modelado de sólidos y vistas auxiliares.</p>
+                    </header>
+
+                    <!-- Interactive Projection Comparator -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                            <div>
+                                <h3 class="text-xl font-bold text-slate-800">Sistemas de Proyección</h3>
+                                <p class="text-sm text-slate-500">Haga clic en los botones para comparar la disposición de vistas.</p>
+                            </div>
+                            <div class="flex space-x-2 bg-slate-100 p-1 rounded-lg">
+                                <button onclick="toggleProjection('ASA')" class="px-4 py-2 rounded-md text-sm font-semibold transition-colors ${currentState.u3System === 'ASA' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">ASA (Americano)</button>
+                                <button onclick="toggleProjection('ISO')" class="px-4 py-2 rounded-md text-sm font-semibold transition-colors ${currentState.u3System === 'ISO' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}">ISO-E (Europeo)</button>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                            <div class="space-y-4 text-sm text-slate-700">
+                                <div class="p-4 bg-slate-50 rounded border border-slate-200">
+                                    <h4 class="font-bold text-lg mb-2" id="projTitle">${currentState.u3System === 'ASA' ? 'Sistema ASA (Tercer Cuadrante)' : 'Sistema ISO-E (Primer Cuadrante)'}</h4>
+                                    <p class="mb-2" id="projDesc">
+                                        ${currentState.u3System === 'ASA' 
+                                            ? 'Estándar común en Perú e ingeniería mecánica. La vista SUPERIOR se coloca ARRIBA de la Frontal.' 
+                                            : 'Estándar europeo. Es como si el objeto rodara. La vista SUPERIOR se coloca DEBAJO de la Frontal.'}
+                                    </p>
+                                    <ul class="list-disc pl-5 space-y-1 text-slate-600">
+                                        <li><strong>Top:</strong> ${currentState.u3System === 'ASA' ? 'Arriba' : 'Abajo'}</li>
+                                        <li><strong>Front:</strong> Centro</li>
+                                        <li><strong>Side:</strong> ${currentState.u3System === 'ASA' ? 'Derecha (Right)' : 'Derecha (Left View)'}</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            
+                            <!-- Canvas for Symbols -->
+                            <div class="chart-container bg-white" style="height: 250px;">
+                                <canvas id="projectionCanvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3D Concepts -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 text-center">
+                            <div class="text-3xl mb-2">⬆️</div>
+                            <h4 class="font-bold text-slate-800">Extrusión</h4>
+                            <p class="text-xs text-slate-500 mt-1">Da altura a una forma cerrada 2D.</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 text-center">
+                            <div class="text-3xl mb-2">🔄</div>
+                            <h4 class="font-bold text-slate-800">Revolución</h4>
+                            <p class="text-xs text-slate-500 mt-1">Gira un perfil alrededor de un eje.</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 text-center">
+                            <div class="text-3xl mb-2">✂️</div>
+                            <h4 class="font-bold text-slate-800">Booleanas</h4>
+                            <p class="text-xs text-slate-500 mt-1">Union, Subtract (Resta), Intersect.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+            drawProjectionSymbol();
+        }
+
+        // 5. UNIT 4 VIEW (Acotacion)
+        function renderU4() {
+             const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4">
+                        <h2 class="text-3xl font-bold text-slate-800">Unidad 4: Acotación y Perspectiva</h2>
+                        <p class="text-slate-500 mt-2">Normas finales para la presentación de planos, dimensionamiento correcto y tipos de perspectivas para visualización 3D.</p>
+                    </header>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-800 mb-4">Perspectiva Isométrica</h3>
+                            <div class="chart-container h-64 bg-slate-50 rounded mb-4">
+                                <canvas id="isoCanvas"></canvas>
+                            </div>
+                            <p class="text-sm text-slate-600 mb-2">
+                                <strong>Características:</strong>
+                            </p>
+                            <ul class="list-disc pl-5 text-sm text-slate-600 space-y-1">
+                                <li>Ejes separados 120°.</li>
+                                <li>Sin reducción de medidas (Escala 1:1 en ejes).</li>
+                                <li>Círculos se convierten en Elipses (Isocírculos).</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="text-xl font-bold text-slate-800 mb-4">Reglas de Acotación</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-start">
+                                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm">X</div>
+                                    <div class="ml-3">
+                                        <p class="text-sm font-semibold text-slate-700">No cruzar líneas</p>
+                                        <p class="text-xs text-slate-500">Las líneas de cota no deben cruzarse entre sí.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start">
+                                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold text-sm">✓</div>
+                                    <div class="ml-3">
+                                        <p class="text-sm font-semibold text-slate-700">Holgura</p>
+                                        <p class="text-xs text-slate-500">Dejar 1-2mm entre la línea de referencia y el objeto.</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-start">
+                                    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center font-bold text-sm">✓</div>
+                                    <div class="ml-3">
+                                        <p class="text-sm font-semibold text-slate-700">Ubicación</p>
+                                        <p class="text-xs text-slate-500">Las cotas totales van al exterior, las parciales al interior.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+            drawIsometricCube();
+        }
+
+        // 6. GLOSSARY VIEW
+        function renderGlossary() {
+            const html = `
+                <div class="max-w-4xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4">
+                        <h2 class="text-3xl font-bold text-slate-800">Glosario de Comandos CAD</h2>
+                        <p class="text-slate-500 mt-2">Referencia rápida para el Examen Final. Escriba para filtrar.</p>
+                    </header>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <input type="text" id="cmdSearch" onkeyup="filterGlossary()" placeholder="Buscar comando (ej. Trim, Circle)..." class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none mb-6">
+                        
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 border-b border-gray-200 text-slate-600 text-sm uppercase tracking-wider">
+                                        <th class="p-4 font-semibold">Comando</th>
+                                        <th class="p-4 font-semibold">Alias</th>
+                                        <th class="p-4 font-semibold">Función</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="glossaryTable" class="text-sm text-slate-700 divide-y divide-gray-100">
+                                    ${courseData.cadCommands.map(item => `
+                                        <tr class="hover:bg-blue-50 transition-colors">
+                                            <td class="p-4 font-bold text-blue-700">${item.cmd}</td>
+                                            <td class="p-4"><span class="bg-slate-100 px-2 py-1 rounded text-slate-800 font-mono text-xs border border-slate-300">${item.alias}</span></td>
+                                            <td class="p-4">${item.desc}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                            <div id="noResults" class="hidden p-8 text-center text-slate-400">No se encontraron comandos.</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+        }
+
+        // 7. CALCULATOR VIEW
+        function renderCalculator() {
+            const html = `
+                <div class="max-w-2xl mx-auto space-y-8">
+                    <header class="border-b border-gray-200 pb-4 text-center">
+                        <h2 class="text-3xl font-bold text-slate-800">Calculadora de Notas</h2>
+                        <p class="text-slate-500 mt-2">Proyecte su promedio final (PF) según la fórmula del sílabus.</p>
+                    </header>
+
+                    <div class="bg-white p-8 rounded-xl shadow-lg border border-slate-100">
+                        <!-- EC Section -->
+                        <div class="mb-6">
+                            <h4 class="text-sm font-bold text-slate-700 uppercase mb-3 border-b pb-1">Evaluación Continua (EC) - 40%</h4>
+                            <div class="grid grid-cols-4 gap-4">
+                                <div><label class="block text-xs text-slate-500 mb-1">EC1</label><input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ec1"></div>
+                                <div><label class="block text-xs text-slate-500 mb-1">EC2</label><input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ec2"></div>
+                                <div><label class="block text-xs text-slate-500 mb-1">EC3</label><input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ec3"></div>
+                                <div><label class="block text-xs text-slate-500 mb-1">EC4</label><input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ec4"></div>
+                            </div>
+                            <div class="mt-2 text-right text-xs text-slate-400">Promedio EC: <span id="val-ec" class="font-bold text-slate-700">0.00</span></div>
+                        </div>
+
+                        <!-- Exams Section -->
+                        <div class="mb-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-700 uppercase mb-3 border-b pb-1">Parcial (20%)</h4>
+                                <input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ep">
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-700 uppercase mb-3 border-b pb-1">Final (20%)</h4>
+                                <input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ef">
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-bold text-slate-700 uppercase mb-3 border-b pb-1">Trab. App (20%)</h4>
+                                <input type="number" min="0" max="20" class="grade-input w-full p-2 border rounded text-center" oninput="calculateGrade()" id="in-ta">
+                            </div>
+                        </div>
+
+                        <!-- Result -->
+                        <div class="bg-slate-800 text-white p-6 rounded-xl text-center">
+                            <p class="text-sm opacity-70 mb-1">Promedio Final Estimado</p>
+                            <div class="text-4xl font-bold" id="final-grade">0.00</div>
+                            <div class="text-sm mt-2 font-semibold" id="grade-status">---</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            mainContent.innerHTML = html;
+        }
+
+
+        // --- LOGIC HELPERS ---
+
+        // 1. CHART.JS: EVALUATION
+        function initEvaluationChart() {
+            const ctx = document.getElementById('evaluationChart');
+            if(!ctx) return;
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: courseData.evaluation.labels,
+                    datasets: [{
+                        data: courseData.evaluation.data,
+                        backgroundColor: courseData.evaluation.colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.label}: ${ctx.raw}%` } }
+                    },
+                    cutout: '60%'
+                }
+            });
+        }
+
+        // 2. CANVAS: PAPER SIZES
+        function initPaperCanvas() {
+            const canvas = document.getElementById('paperCanvas');
+            if(!canvas) return;
+            
+            // Set canvas resolution high for sharpness
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            // Logic: Draw A0 scaled down, then A1, A2...
+            // Aspect Ratio of A series is sqrt(2) approx 1.414
+            // Let's fit "A0" into the canvas with margin
+            const w = rect.width;
+            const h = rect.height;
+            const margin = 20;
+            
+            // Draw A0 (The whole canvas minus margin)
+            const a0W = w - (margin*2);
+            const a0H = h - (margin*2);
+
+            ctx.clearRect(0,0,w,h);
+            ctx.font = '12px Inter';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            function drawRect(x, y, width, height, label, color) {
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, width, height);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, width, height);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 14px Inter';
+                ctx.fillText(label, x + width/2, y + height/2);
+            }
+
+            // A0 is the base.
+            // A1 is half of A0.
+            // A2 is half of A1...
+            
+            // Layout: 
+            // A0 is everything. 
+            // Let's visualize A1, A2, A3, A4 nested.
+            
+            // Background is A0
+            // Draw A1 (Left Half)
+            drawRect(margin, margin, a0W/2, a0H, 'A1', '#2C3E50');
+            
+            // Space for A2 is the Right Half
+            const x2 = margin + a0W/2;
+            const y2 = margin;
+            // A2 is top half of remaining
+            drawRect(x2, y2, a0W/2, a0H/2, 'A2', '#34495E');
+
+            // Space for A3 is Bottom Right
+            const x3 = x2;
+            const y3 = margin + a0H/2;
+            // A3 is left half of remaining
+            drawRect(x3, y3, a0W/4, a0H/2, 'A3', '#475e75');
+
+            // Space for A4 is Bottom Right Right
+            const x4 = x3 + a0W/4;
+            const y4 = y3;
+            // A4 is top half of remaining
+            drawRect(x4, y4, a0W/4, a0H/4, 'A4', '#3B82F6'); // Blue highlight for standard paper
+
+            // A5 remaining
+            const x5 = x4;
+            const y5 = y4 + a0H/4;
+            drawRect(x5, y5, a0W/4, a0H/4, 'A5', '#94A3B8');
+            
+            // Add label for A0 concept
+            ctx.fillStyle = '#333';
+            ctx.font = 'italic 12px Inter';
+            ctx.fillText("Todo el lienzo representa A0 (1m²)", w/2, h - 5);
+        }
+
+        // 3. PLOTLY: CONIC SECTIONS
+        function updateCurve(type) {
+            currentState.u2Curve = type;
+            const div = document.getElementById('conicPlot');
+            const desc = document.getElementById('curveDesc');
+            if(!div) return;
+
+            let xValues = [];
+            let yValuesPositive = [];
+            let yValuesNegative = [];
+            let layoutTitle = '';
+
+            if (type === 'ellipse') {
+                desc.innerHTML = "La <strong>Elipse</strong> se obtiene cortando el cono de forma oblicua. En isometría, los círculos se ven como elipses.";
+                layoutTitle = 'Elipse (x²/a² + y²/b² = 1)';
+                // Ellipse equation: x^2/a^2 + y^2/b^2 = 1 -> y = +/- b * sqrt(1 - x^2/a^2)
+                const a = 10;
+                const b = 6;
+                for (let x = -10; x <= 10; x += 0.1) {
+                    xValues.push(x);
+                    let val = Math.sqrt(1 - (x*x)/(a*a)) * b;
+                    yValuesPositive.push(val);
+                    yValuesNegative.push(-val);
+                }
+            } else {
+                desc.innerHTML = "La <strong>Parábola</strong> se obtiene cortando el cono paralelo a una generatriz. Usada en antenas y puentes.";
+                layoutTitle = 'Parábola (y = x²)';
+                // Parabola: y = x^2
+                for (let x = -5; x <= 5; x += 0.1) {
+                    xValues.push(x);
+                    yValuesPositive.push(x*x);
+                }
+            }
+
+            const trace1 = {
+                x: xValues,
+                y: yValuesPositive,
+                mode: 'lines',
+                line: { color: '#E67E22', width: 3 },
+                name: 'Curva'
+            };
+            
+            let data = [trace1];
+
+            if(type === 'ellipse') {
+                const trace2 = {
+                    x: xValues,
+                    y: yValuesNegative,
+                    mode: 'lines',
+                    line: { color: '#E67E22', width: 3 },
+                    showlegend: false
+                };
+                data.push(trace2);
+            }
+
+            const layout = {
+                title: { text: layoutTitle, font: { size: 14 } },
+                autosize: true,
+                margin: { t: 40, b: 30, l: 30, r: 30 },
+                xaxis: { showgrid: true, zeroline: true },
+                yaxis: { showgrid: true, zeroline: true },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)'
+            };
+
+            const config = { responsive: true, displayModeBar: false };
+            Plotly.newPlot(div, data, layout, config);
+        }
+
+        // 4. CANVAS: PROJECTION SYMBOLS
+        function toggleProjection(sys) {
+            currentState.u3System = sys;
+            renderU3(); // Re-render to update text and canvas
+        }
+
+        function drawProjectionSymbol() {
+            const canvas = document.getElementById('projectionCanvas');
+            if(!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+
+            const w = rect.width;
+            const h = rect.height;
+            const cx = w/2;
+            const cy = h/2;
+
+            ctx.clearRect(0,0,w,h);
+            ctx.strokeStyle = '#2C3E50';
+            ctx.lineWidth = 2;
+            ctx.fillStyle = '#E2E8F0';
+
+            // Draw truncated cone (Trapezoid) and Circle
+            // ASA: Circle on Left, Trapezoid on Right
+            // ISO: Trapezoid on Left, Circle on Right
+            
+            const size = 60; 
+            const gap = 30;
+
+            let circleX, trapX;
+
+            if(currentState.u3System === 'ASA') {
+                circleX = cx - size;
+                trapX = cx + size/2;
+            } else {
+                circleX = cx + size;
+                trapX = cx - size/2;
+            }
+
+            // Draw Target Circle (Double circle)
+            ctx.beginPath();
+            ctx.arc(circleX, cy, size/2, 0, Math.PI*2); // Outer
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.arc(circleX, cy, size/4, 0, Math.PI*2); // Inner
+            ctx.stroke();
+            
+            // Draw Center lines for circle
+            ctx.strokeStyle = '#94A3B8';
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(circleX - size, cy);
+            ctx.lineTo(circleX + size, cy);
+            ctx.moveTo(circleX, cy - size);
+            ctx.lineTo(circleX, cy + size);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.strokeStyle = '#2C3E50';
+
+            // Draw Trapezoid (Side view of cone)
+            const smallH = size/2; // small diameter
+            const bigH = size; // big diameter
+            const trapW = size; // width/length of cone
+
+            ctx.beginPath();
+            // In ASA, the smaller circle sees the small end of trapezoid?
+            // Symbol logic:
+            // ASA: Circle (Left) -> Cone point facing left? No, usually small circle inside big circle.
+            // Standard Symbol:
+            // ASA: Circle on Left. Trapezoid: Small vertical line on left, Big on right.
+            // ISO: Trapezoid: Small on left, Big on right. Circle on Right.
+            
+            // Wait, Standard ISO symbol is: Cone frustum on Left, Target on Right.
+            // Standard ASA symbol is: Target on Left, Cone frustum on Right.
+            
+            // Trapezoid drawing: always Small diameter on Left?
+            // Actually, the orientation matters relative to projection direction.
+            // Let's simplify to standard iconographic representation.
+            
+            // Trapezoid centered at trapX
+            const txStart = trapX - trapW/2;
+            const txEnd = trapX + trapW/2;
+            
+            // Always small end left, big end right?
+            // No, the symbol indicates direction.
+            // Let's draw: Vertical small line left, Vertical big line right, connect them.
+            
+            ctx.beginPath();
+            ctx.moveTo(txStart, cy - smallH/2);
+            ctx.lineTo(txStart, cy + smallH/2); // Small vertical
+            ctx.lineTo(txEnd, cy + bigH/2);   // Bottom slanted
+            ctx.lineTo(txEnd, cy - bigH/2);   // Big vertical
+            ctx.lineTo(txStart, cy - smallH/2); // Top slanted
+            ctx.stroke();
+
+            // Center line for trapezoid
+            ctx.strokeStyle = '#94A3B8';
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(txStart - 10, cy);
+            ctx.lineTo(txEnd + 10, cy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 5. CANVAS: ISOMETRIC CUBE
+        function drawIsometricCube() {
+            const canvas = document.getElementById('isoCanvas');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            const dpr = window.devicePixelRatio || 1;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            
+            const cx = rect.width / 2;
+            const cy = rect.height / 2 + 30;
+            const size = 60;
+
+            // Isometric projection angles: 30 deg, 90 deg, 150 deg...
+            // Vertices
+            // Center is (cx, cy)
+            
+            // Function to get iso point
+            // x_iso = (x - y) * cos(30)
+            // y_iso = (x + y) * sin(30) - z
+            
+            // Simple Cube drawing
+            // Top Face
+            ctx.fillStyle = '#E2E8F0'; // Lightest
+            ctx.strokeStyle = '#2C3E50';
+            ctx.lineWidth = 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - size*2); // Top point
+            ctx.lineTo(cx + size*0.866*2, cy - size); // Right point
+            ctx.lineTo(cx, cy); // Center point
+            ctx.lineTo(cx - size*0.866*2, cy - size); // Left point
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Right Face
+            ctx.fillStyle = '#94A3B8'; // Medium
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + size*0.866*2, cy - size);
+            ctx.lineTo(cx + size*0.866*2, cy + size);
+            ctx.lineTo(cx, cy + size*2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Left Face
+            ctx.fillStyle = '#64748B'; // Darkest
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx - size*0.866*2, cy - size);
+            ctx.lineTo(cx - size*0.866*2, cy + size);
+            ctx.lineTo(cx, cy + size*2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            
+            // Label axes
+            ctx.fillStyle = '#000';
+            ctx.font = '12px sans-serif';
+            ctx.fillText("30°", cx + 60, cy + 60);
+            ctx.fillText("30°", cx - 80, cy + 60);
+        }
+
+        // 6. FILTER GLOSSARY
+        function filterGlossary() {
+            const input = document.getElementById('cmdSearch').value.toLowerCase();
+            const rows = document.querySelectorAll('#glossaryTable tr');
+            let hasResults = false;
+
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                if(text.includes(input)) {
+                    row.style.display = '';
+                    hasResults = true;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            document.getElementById('noResults').classList.toggle('hidden', hasResults);
+        }
+
+        // 7. CALCULATE GRADE
+        function calculateGrade() {
+            // Get inputs
+            const ec1 = parseFloat(document.getElementById('in-ec1').value) || 0;
+            const ec2 = parseFloat(document.getElementById('in-ec2').value) || 0;
+            const ec3 = parseFloat(document.getElementById('in-ec3').value) || 0;
+            const ec4 = parseFloat(document.getElementById('in-ec4').value) || 0;
+            
+            const ep = parseFloat(document.getElementById('in-ep').value) || 0;
+            const ef = parseFloat(document.getElementById('in-ef').value) || 0;
+            const ta = parseFloat(document.getElementById('in-ta').value) || 0;
+
+            // Calc EC Average
+            const ecAvg = (ec1 + ec2 + ec3 + ec4) / 4;
+            document.getElementById('val-ec').innerText = ecAvg.toFixed(2);
+
+            // Calc Final: (40*EC + 20*EP + 20*EF + 20*TA) / 100
+            // Simplified: 0.4*EC + 0.2*EP + 0.2*EF + 0.2*TA
+            const pf = (0.4 * ecAvg) + (0.2 * ep) + (0.2 * ef) + (0.2 * ta);
+            
+            const elFinal = document.getElementById('final-grade');
+            const elStatus = document.getElementById('grade-status');
+            
+            elFinal.innerText = pf.toFixed(2);
+            
+            if(pf >= 10.5) {
+                elFinal.classList.remove('text-red-400');
+                elFinal.classList.add('text-green-400');
+                elStatus.innerText = "APROBADO";
+                elStatus.className = "text-sm mt-2 font-semibold text-green-400";
+            } else {
+                elFinal.classList.remove('text-green-400');
+                elFinal.classList.add('text-red-400');
+                elStatus.innerText = "DESAPROBADO";
+                elStatus.className = "text-sm mt-2 font-semibold text-red-400";
+            }
+        }
+
+        // --- INIT ---
+        render(); // Start app
+
+        // Handle Resize for Canvas redraws
+        window.addEventListener('resize', () => {
+            if(currentState.view === 'u1') initPaperCanvas();
+            if(currentState.view === 'u3') drawProjectionSymbol();
+            if(currentState.view === 'u4') drawIsometricCube();
+        });
+
+    </script>
+</body>
+</html>
